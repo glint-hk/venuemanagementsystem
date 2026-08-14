@@ -6,16 +6,16 @@ import helmet from "helmet";
 import cors from "cors";
 import compression from "compression";
 
-import authRouter from "./routes/auth.js";
-import apiRouter from "./routes/api.js";
-import * as publicController from "./controllers/publicController.js";
+import authRouter from "../server/src/routes/auth.js";
+import apiRouter from "../server/src/routes/api.js";
+import * as publicController from "../server/src/controllers/publicController.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 
-const clientDist = path.join(__dirname, "..", "public");
+const clientDist = path.join(__dirname, "..", "server", "public");
 const basePath = process.env.BASE_PATH || "/";
 
 function mountPath(...segments) {
@@ -48,7 +48,7 @@ app.use([authPrefix, apiPrefix], (req, res) => {
 });
 
 app.use(basePath, express.static(clientDist));
-app.get("*", (req, res, next) => {
+app.use((req, res, next) => {
   res.sendFile(path.join(clientDist, "index.html"), (err) => {
     if (err) {
       if (err.code === "ENOENT") {

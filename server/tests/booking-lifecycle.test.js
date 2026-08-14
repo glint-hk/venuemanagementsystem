@@ -19,6 +19,7 @@ app.use((req, _res, next) => {
   next();
 });
 
+
 app.post("/api/bookings", createBooking);
 app.get("/api/bookings", getBookings);
 app.get("/api/bookings/:id", getBookingById);
@@ -42,6 +43,7 @@ app.use((err, _req, res, _next) => {
 
   return res.status(500).json({ error: err.message || "Internal Server Error" });
 });
+
 
 describe("Booking lifecycle", () => {
   let testVenueId;
