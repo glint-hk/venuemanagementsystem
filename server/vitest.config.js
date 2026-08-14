@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.js"],
-    exclude: ["tests/**/booking-lifecycle.test.js"]
+    exclude: ["tests/booking-lifecycle.test.js"]
   },
 });

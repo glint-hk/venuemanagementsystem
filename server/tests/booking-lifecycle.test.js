@@ -45,7 +45,7 @@ app.use((err, _req, res, _next) => {
 });
 
 
-describe.skip("Booking lifecycle", () => {
+describe("Booking lifecycle", () => {
   let testVenueId;
 
   beforeAll(async () => {
