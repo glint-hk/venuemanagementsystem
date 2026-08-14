@@ -12,8 +12,6 @@ import {
 import Layout from "../components/Layout.jsx";
 import { Button, Card, Modal, Spinner } from "../components/ui/index.js";
 
-const MAX_APPROVAL_TIERS = 6;
-
 const EMPTY_FORM = {
   name: "",
   type: "",
@@ -23,10 +21,19 @@ const EMPTY_FORM = {
   approvalChainId: "",
 };
 
+const MAX_APPROVAL_TIERS = 6;
 const emptyStep = (tier) => ({ tier, role: "APPROVER", escalationWindowHours: "24", assignedApproverId: "" });
 const EMPTY_CHAIN_FORM = { venueType: "", steps: [emptyStep(1)] };
 
+const TABS = [
+  { id: "venues", label: "Venues" },
+  { id: "chains", label: "Approval Chains" },
+];
+
 export default function AdminVenuesPage() {
+  const [activeTab, setActiveTab] = useState("venues");
+
+  // ---- shared / venues state ----
   const [venues, setVenues] = useState([]);
   const [chains, setChains] = useState([]);
   const [approvers, setApprovers] = useState([]);
@@ -38,6 +45,7 @@ export default function AdminVenuesPage() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // ---- approval chains state ----
   const [chainEditing, setChainEditing] = useState(null); // chain object, or "new"
   const [chainForm, setChainForm] = useState(EMPTY_CHAIN_FORM);
   const [chainFormError, setChainFormError] = useState("");
@@ -70,6 +78,7 @@ export default function AdminVenuesPage() {
     load();
   }, []);
 
+  // ---- venue CRUD ----
   const openCreate = () => {
     setFormError("");
     setForm(EMPTY_FORM);
@@ -142,7 +151,7 @@ export default function AdminVenuesPage() {
     }
   };
 
-  // ── Approval chains ──
+  // ---- approval chain CRUD ----
   const openCreateChain = () => {
     setChainFormError("");
     setChainForm(EMPTY_CHAIN_FORM);
@@ -248,13 +257,12 @@ export default function AdminVenuesPage() {
 
   return (
     <Layout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Venue Management</h1>
-            <p className="text-blue-200/60 mt-1">Add, edit, or remove campus venues.</p>
-          </div>
-          <Button onClick={openCreate}>+ Add Venue</Button>
+      <div className="space-y-10">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Customize Venues</h1>
+          <p className="text-blue-200/60 mt-1">
+            Manage campus venues and the approval chains they route through, in one place.
+          </p>
         </div>
 
         {error && (
@@ -263,54 +271,168 @@ export default function AdminVenuesPage() {
           </div>
         )}
 
-        {loading ? (
-          <Spinner label="Loading venues…" />
-        ) : (
-          <Card hover={false} className="p-0 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5">
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Venue Name</th>
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Location</th>
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Capacity</th>
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Type</th>
-                  <th className="text-right p-4 text-blue-200/60 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {venues.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="p-6 text-center text-blue-200/50 text-sm italic">
-                      No venues registered yet.
-                    </td>
+        {/* ---------------- Tabs ---------------- */}
+        <div className="flex gap-1 border-b border-white/10">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition ${
+                activeTab === tab.id
+                  ? "border-blue-500 text-white"
+                  : "border-transparent text-blue-200/60 hover:text-white hover:border-white/20"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* ---------------- Venues tab ---------------- */}
+        <section className={`space-y-4 ${activeTab === "venues" ? "" : "hidden"}`}>
+          <div className="flex items-center justify-end">
+            <Button onClick={openCreate}>+ Add Venue</Button>
+          </div>
+
+          {loading ? (
+            <Spinner label="Loading venues…" />
+          ) : (
+            <Card hover={false} className="p-0 overflow-hidden">
+              <div className="overflow-auto max-h-[28rem]">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-white/10 bg-slate-900/95 sticky top-0 z-10">
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Venue Name</th>
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Location</th>
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Capacity</th>
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Type</th>
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Attributes</th>
+                    <th className="text-right p-4 text-blue-200/60 font-medium">Actions</th>
                   </tr>
-                ) : (
-                  venues.map((v) => (
-                    <tr key={v.id} className="border-b border-white/5 hover:bg-white/5 transition">
-                      <td className="p-4 text-white font-medium">{v.name}</td>
-                      <td className="p-4 text-blue-200/60">📍 {v.location}</td>
-                      <td className="p-4 text-blue-200/60">👥 {v.capacity} seats</td>
-                      <td className="p-4">
-                        <span className="px-2.5 py-1 text-xs bg-blue-500/20 text-blue-300 rounded-full border border-blue-500/30">
-                          {v.type}
-                        </span>
-                      </td>
-                      <td className="p-4 text-right space-x-2 whitespace-nowrap">
-                        <Button variant="outline" size="sm" onClick={() => openEdit(v)}>
-                          Edit
-                        </Button>
-                        <Button variant="danger" size="sm" onClick={() => handleDelete(v)}>
-                          Delete
-                        </Button>
+                </thead>
+                <tbody>
+                  {venues.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-blue-200/50 text-sm italic">
+                        No venues registered yet.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </Card>
-        )}
+                  ) : (
+                    venues.map((v) => (
+                      <tr key={v.id} className="border-b border-white/5 hover:bg-white/5 transition">
+                        <td className="p-4 text-white font-medium">{v.name}</td>
+                        <td className="p-4 text-blue-200/60">📍 {v.location}</td>
+                        <td className="p-4 text-blue-200/60">👥 {v.capacity} seats</td>
+                        <td className="p-4">
+                          <span className="px-2.5 py-1 text-xs bg-blue-500/20 text-blue-300 rounded-full border border-blue-500/30">
+                            {v.type}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          {(v.attributes || []).length === 0 ? (
+                            <span className="text-blue-200/40 text-xs italic">—</span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1 max-w-[220px]">
+                              {v.attributes.map((attr) => (
+                                <span
+                                  key={attr}
+                                  className="px-2 py-0.5 text-[11px] bg-emerald-500/15 text-emerald-300 rounded-full border border-emerald-500/25"
+                                >
+                                  {attr}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                          <Button variant="outline" size="sm" onClick={() => openEdit(v)}>
+                            Edit
+                          </Button>
+                          <Button variant="danger" size="sm" onClick={() => handleDelete(v)}>
+                            Delete
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+              </div>
+            </Card>
+          )}
+        </section>
 
+        {/* ---------------- Approval chains tab ---------------- */}
+        <section className={`space-y-4 ${activeTab === "chains" ? "" : "hidden"}`}>
+          <div className="flex items-center justify-between">
+            <p className="text-blue-200/60 text-sm">
+              Max {MAX_APPROVAL_TIERS} tiers, or 0 tiers for no approval required.
+            </p>
+            <Button onClick={openCreateChain}>+ Add Chain</Button>
+          </div>
+
+          {loading ? (
+            <Spinner label="Loading approval chains…" />
+          ) : (
+            <Card hover={false} className="p-0 overflow-hidden">
+              <div className="overflow-auto max-h-[28rem]">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-white/10 bg-slate-900/95 sticky top-0 z-10">
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Venue Type</th>
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Version</th>
+                    <th className="text-left p-4 text-blue-200/60 font-medium">Tiers</th>
+                    <th className="text-right p-4 text-blue-200/60 font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chains.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="p-6 text-center text-blue-200/50 text-sm italic">
+                        No approval chains configured yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    chains.map((c) => (
+                      <tr key={c.id} className="border-b border-white/5 hover:bg-white/5 transition">
+                        <td className="p-4 text-white font-medium">{c.venueType}</td>
+                        <td className="p-4 text-blue-200/60 font-mono">v{c.version}</td>
+                        <td className="p-4 text-blue-200/60">
+                          {(c.steps || []).length === 0 ? (
+                            <span className="text-emerald-300/80 italic">No approval required (auto-approve)</span>
+                          ) : (
+                            c.steps
+                              .slice()
+                              .sort((a, b) => a.tier - b.tier)
+                              .map((s) => {
+                                const assigned = s.assignedApproverId
+                                  ? approvers.find((a) => a.id === s.assignedApproverId)
+                                  : null;
+                                const who = s.assignedApproverId
+                                  ? assigned?.name || "unknown user"
+                                  : "any";
+                                return `T${s.tier} (${s.escalationWindowHours}h, ${who})`;
+                              })
+                              .join(", ")
+                          )}
+                        </td>
+                        <td className="p-4 text-right">
+                          <Button variant="outline" size="sm" onClick={() => openEditChain(c)}>
+                            Edit
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+              </div>
+            </Card>
+          )}
+        </section>
+
+        {/* ---------------- Venue modal ---------------- */}
         <Modal
           isOpen={!!editing}
           onClose={closeModal}
@@ -420,7 +542,8 @@ export default function AdminVenuesPage() {
               </select>
               {chains.length === 0 && (
                 <p className="text-xs text-amber-300/80 mt-1">
-                  No approval chains found — one must exist before a venue can be created.
+                  No approval chains found — create one on the Approval Chains tab before a venue can
+                  be created.
                 </p>
               )}
             </div>
@@ -436,73 +559,7 @@ export default function AdminVenuesPage() {
           </form>
         </Modal>
 
-        {/* Approval Chains */}
-        <div className="flex items-center justify-between pt-2">
-          <div>
-            <h2 className="text-lg font-bold text-white">Approval Chains</h2>
-            <p className="text-blue-200/60 text-sm mt-1">
-              Configure the ordered approver tiers venues route through (max {MAX_APPROVAL_TIERS} tiers,
-              or 0 for no approval required).
-            </p>
-          </div>
-          <Button onClick={openCreateChain}>+ Add Chain</Button>
-        </div>
-
-        {!loading && (
-          <Card hover={false} className="p-0 overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5">
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Venue Type</th>
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Version</th>
-                  <th className="text-left p-4 text-blue-200/60 font-medium">Tiers</th>
-                  <th className="text-right p-4 text-blue-200/60 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chains.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="p-6 text-center text-blue-200/50 text-sm italic">
-                      No approval chains configured yet.
-                    </td>
-                  </tr>
-                ) : (
-                  chains.map((c) => (
-                    <tr key={c.id} className="border-b border-white/5 hover:bg-white/5 transition">
-                      <td className="p-4 text-white font-medium">{c.venueType}</td>
-                      <td className="p-4 text-blue-200/60 font-mono">v{c.version}</td>
-                      <td className="p-4 text-blue-200/60">
-                        {(c.steps || []).length === 0 ? (
-                          <span className="text-emerald-300/80 italic">No approval required (auto-approve)</span>
-                        ) : (
-                          c.steps
-                            .slice()
-                            .sort((a, b) => a.tier - b.tier)
-                            .map((s) => {
-                              const assigned = s.assignedApproverId
-                                ? approvers.find((a) => a.id === s.assignedApproverId)
-                                : null;
-                              const who = s.assignedApproverId
-                                ? assigned?.name || "unknown user"
-                                : "any";
-                              return `T${s.tier} (${s.escalationWindowHours}h, ${who})`;
-                            })
-                            .join(", ")
-                        )}
-                      </td>
-                      <td className="p-4 text-right">
-                        <Button variant="outline" size="sm" onClick={() => openEditChain(c)}>
-                          Edit
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </Card>
-        )}
-
+        {/* ---------------- Approval chain modal ---------------- */}
         <Modal
           isOpen={!!chainEditing}
           onClose={closeChainModal}

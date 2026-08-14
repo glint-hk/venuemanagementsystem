@@ -8,6 +8,7 @@ import PublicBoardPage from "./pages/PublicBoardPage.jsx";
 import AdminUsersPage from "./pages/AdminUsersPage.jsx";
 import AdminVenuesPage from "./pages/AdminVenuesPage.jsx";
 import AdminOverviewPage from "./pages/AdminOverviewPage.jsx";
+import MyNotificationsPage from "./pages/MyNotificationsPage.jsx";
 import { getRoleHome } from "./lib/roleHome.js";
 import { Spinner } from "./components/ui/Spinner.jsx";
 
@@ -38,9 +39,12 @@ export default function App() {
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
       <Route path="/approvals" element={<ProtectedRoute roles={["APPROVER", "ADMIN"]}><ApprovalsPage /></ProtectedRoute>} />
+      <Route path="/notifications" element={<ProtectedRoute roles={["BOOKER", "APPROVER"]}><MyNotificationsPage /></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute roles={["ADMIN"]}><AdminOverviewPage /></ProtectedRoute>} />
       <Route path="/admin/users" element={<ProtectedRoute roles={["ADMIN"]}><AdminUsersPage /></ProtectedRoute>} />
       <Route path="/admin/venues" element={<ProtectedRoute roles={["ADMIN"]}><AdminVenuesPage /></ProtectedRoute>} />
+      {/* Approval chains are now managed inside the "Customize Venues" page — redirect any old links/bookmarks. */}
+      <Route path="/admin/approval-chains" element={<Navigate to="/admin/venues" replace />} />
 
       {/* Default */}
       <Route path="/" element={<Navigate to={user ? getRoleHome(user.role) : "/login"} replace />} />
